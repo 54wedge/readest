@@ -646,6 +646,47 @@ pub struct EinkRefreshSupportedResponse {
     pub supported: bool,
 }
 
+/// One page turn for a panel that animates turns itself. `effectType` is 1
+/// (ripple) or 2 (waterfall), `speed` is 0 (fast), 1 (standard) or 2 (slow).
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EinkPageTurnRequest {
+    pub effect_type: i32,
+    pub forward: bool,
+    pub speed: i32,
+}
+
+/// `success: false` means the panel has no page-turn effect we can drive (e.g.
+/// a non-e-ink Android phone) — not a hard error.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EinkPageTurnResponse {
+    pub success: bool,
+}
+
+/// One selectable value for the panel's page-turn effect or speed. `label` is
+/// the key the settings surface translates.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EinkPageTurnOption {
+    pub value: i32,
+    pub label: String,
+}
+
+/// Capability probe for a panel page-turn effect. `supported: false` means the
+/// panel's animation API is absent (or the device is not a detected e-ink
+/// reader), so the UI should not offer the options. The defaults are the values
+/// the panel starts with when no choice was stored yet.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EinkPageAnimationCapabilitiesResponse {
+    pub supported: bool,
+    pub effect_types: Vec<EinkPageTurnOption>,
+    pub speeds: Vec<EinkPageTurnOption>,
+    pub default_effect_type: i32,
+    pub default_speed: i32,
+}
+
 /// `isBoox` is a device-identity check (always available); `rawDrawing` is
 /// true only when this build was compiled against the BOOX Pen SDK (the
 /// `booxPen` Gradle flavor) and the SDK reports it can drive raw drawing on

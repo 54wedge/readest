@@ -2239,6 +2239,23 @@ class NativeBridgePlugin: Plugin {
     invoke.resolve(["supported": false])
   }
 
+  // No panel to animate a turn on: resolve the same soft no-op the reader
+  // expects from a device without the effect.
+  @objc public func play_eink_page_turn(_ invoke: Invoke) {
+    invoke.resolve(["success": false])
+  }
+
+  // No panel animation API on iOS, so the options stay hidden.
+  @objc public func get_eink_page_animation_capabilities(_ invoke: Invoke) {
+    invoke.resolve([
+      "supported": false,
+      "effectTypes": [Any](),
+      "speeds": [Any](),
+      "defaultEffectType": 0,
+      "defaultSpeed": 0,
+    ])
+  }
+
   @objc public func update_bookshelf_widget(_ invoke: Invoke) {
     guard let args = try? invoke.parseArgs(UpdateReadingWidgetRequestArgs.self) else {
       return invoke.reject("Failed to parse arguments")

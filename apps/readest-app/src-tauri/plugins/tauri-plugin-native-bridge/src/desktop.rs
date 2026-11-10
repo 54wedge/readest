@@ -510,6 +510,28 @@ impl<R: Runtime> NativeBridge<R> {
         Ok(EinkRefreshSupportedResponse { supported: false })
     }
 
+    /// No panel to animate a turn on: resolve the soft no-op the reader expects
+    /// from a device without the effect.
+    pub fn play_eink_page_turn(
+        &self,
+        _payload: EinkPageTurnRequest,
+    ) -> crate::Result<EinkPageTurnResponse> {
+        Ok(EinkPageTurnResponse { success: false })
+    }
+
+    /// No panel animation API on desktop, so the option stays hidden.
+    pub fn get_eink_page_animation_capabilities(
+        &self,
+    ) -> crate::Result<EinkPageAnimationCapabilitiesResponse> {
+        Ok(EinkPageAnimationCapabilitiesResponse {
+            supported: false,
+            effect_types: Vec::new(),
+            speeds: Vec::new(),
+            default_effect_type: 0,
+            default_speed: 0,
+        })
+    }
+
     pub fn update_bookshelf_widget(
         &self,
         _payload: UpdateBookshelfWidgetRequest,

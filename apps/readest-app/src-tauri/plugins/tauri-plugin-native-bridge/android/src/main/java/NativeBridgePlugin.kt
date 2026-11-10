@@ -133,6 +133,13 @@ class LockScreenOrientationRequestArgs {
 }
 
 @InvokeArg
+class EinkPageTurnArgs {
+    var effectType = 1
+    var forward = true
+    var speed = 1
+}
+
+@InvokeArg
 class SetScreenBrightnessRequestArgs {
     var brightness: Double? = null // 0.0 to 1.0
 }
@@ -391,6 +398,7 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
 
     override fun onDestroy() {
         nativePaper?.dispose(); nativePaper = null
+        EinkPageTurn.dispose()
         pageCovers.values.forEach { (popup, bitmap) ->
             popup.dismiss()
             bitmap.recycle()
@@ -2469,6 +2477,45 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
             Log.e("NativeBridgePlugin", "is_eink_refresh_supported inconclusive", t)
             invoke.reject("eink capability probe inconclusive")
         }
+    }
+
+    /**
+     * Arm the panel's one-shot page-turn effect for the next WebView draw.
+     * [EinkPageTurn] maps the turn to its effect code; a panel with no effect
+     * API resolves `success: false` — a no-op, not an error.
+     */
+    @Command
+    fun play_eink_page_turn(invoke: Invoke) {
+        val args = invoke.parseArgs(EinkPageTurnArgs::class.java)
+        activity.runOnUiThread {
+            val webView = webViewRef
+            val ok = webView != null &&
+                EinkPageTurn.arm(webView, args.effectType, args.forward, args.speed)
+            invoke.resolve(JSObject().put("success", ok))
+        }
+    }
+
+    /**
+     * The panel's page-turn effect capabilities: whether the effect API is
+     * present and which effect types and speeds it accepts. Read-only; resolves
+     * `supported: false` on every absence or failure, so a device without the
+     * API just hides the setting instead of surfacing an error.
+     */
+    @Command
+    fun get_eink_page_animation_capabilities(invoke: Invoke) {
+        val ret = JSObject()
+        ret.put("supported", EinkPageTurn.isSupported())
+        ret.put("effectTypes", einkPageTurnOptions(EinkPageTurn.effectTypes()))
+        ret.put("speeds", einkPageTurnOptions(EinkPageTurn.speeds()))
+        ret.put("defaultEffectType", EinkPageTurn.defaultEffectType())
+        ret.put("defaultSpeed", EinkPageTurn.defaultSpeed())
+        invoke.resolve(ret)
+    }
+
+    private fun einkPageTurnOptions(options: List<EinkPageTurnOption>): JSArray {
+        val array = JSArray()
+        options.forEach { array.put(JSObject().put("value", it.value).put("label", it.label)) }
+        return array
     }
 
     /**
