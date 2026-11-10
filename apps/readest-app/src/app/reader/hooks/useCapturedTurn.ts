@@ -11,6 +11,9 @@ import {
   coverWebviewRegion,
   uncoverWebviewRegion,
   paperCurl,
+  getCachedEinkPageAnimationCapabilities,
+  getCachedEinkPageAnimationSupported,
+  playEinkPageTurn,
 } from '@/utils/bridge';
 import { getInitializedAppService, isTauriAppPlatform } from '@/services/environment';
 import { detectViewTransitionGroup } from '@/utils/viewTransition';
@@ -902,6 +905,24 @@ export const useCapturedTurn = (bookKey: string, viewRef: React.RefObject<Foliat
           ? getCapturedTurnStyle(viewSettings, isFixedLayout())
           : null;
       if (!viewSettings || !style || isCapturedSurfaceBlockedByOverlay()) {
+        // E-ink mode has no captured turn; the panel can animate it itself from
+        // a one-shot marker armed here and posted by the native side on the
+        // draw that paints the new page. Scrolls and boundary turns draw no new
+        // page, so they are left unmarked.
+        if (
+          viewSettings?.isEink &&
+          viewSettings.einkPageTurnAnimation &&
+          distance === undefined &&
+          !boundary &&
+          getCachedEinkPageAnimationSupported() !== false
+        ) {
+          const capabilities = getCachedEinkPageAnimationCapabilities();
+          const effectType = viewSettings.einkPageTurnEffect ?? capabilities?.defaultEffectType;
+          const speed = viewSettings.einkPageTurnSpeed ?? capabilities?.defaultSpeed;
+          if (effectType != null && speed != null) {
+            playEinkPageTurn({ effectType, forward, speed }).catch(() => {});
+          }
+        }
         return forward ? originals.next(distance) : originals.prev(distance);
       }
       const programmaticTurn = Symbol('captured-turn');

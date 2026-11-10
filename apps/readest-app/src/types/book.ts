@@ -447,6 +447,23 @@ export interface ViewConfig {
    */
   einkAutoRefreshInterval: number;
 
+  /**
+   * Whether the e-ink panel animates page turns itself. Only offered where the
+   * panel exposes the effect API; off by default because it replaces the app's
+   * own turn rendering.
+   */
+  einkPageTurnAnimation: boolean;
+  /**
+   * Page-turn effect value taken from the panel's capability set; null follows
+   * the panel's own default.
+   */
+  einkPageTurnEffect: number | null;
+  /**
+   * Page-turn speed value taken from the panel's capability set; null follows
+   * the panel's own default.
+   */
+  einkPageTurnSpeed: number | null;
+
   paragraphMode: ParagraphModeConfig;
 
   readingRulerEnabled: boolean;

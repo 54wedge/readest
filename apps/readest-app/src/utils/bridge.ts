@@ -1,5 +1,6 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
 import { getOSPlatform } from '@/utils/misc';
+import { getInitializedAppService } from '@/services/environment';
 
 /** Android and iOS native paper renderer; only metadata crosses this command. */
 export const paperCurl = <T>(payload: object) =>
@@ -144,6 +145,38 @@ export interface RefreshEinkScreenResponse {
 
 export interface EinkRefreshSupportedResponse {
   supported: boolean;
+}
+
+export interface EinkPageTurnRequest {
+  /** Vendor-defined effect type; the capabilities probe lists the values. */
+  effectType: number;
+  forward: boolean;
+  /** Vendor-defined speed; the capabilities probe lists the values. */
+  speed: number;
+}
+
+export interface EinkPageTurnResponse {
+  success: boolean;
+}
+
+/** One selectable page-turn option; `label` is its translation key. */
+export interface EinkPageTurnOption {
+  value: number;
+  label: string;
+}
+
+/**
+ * The page-turn effect options this panel supports. `supported: false` (with
+ * empty option lists) means the panel's animation API is absent or the device
+ * is not a detected e-ink reader. The defaults are what the panel uses until a
+ * value is stored for this book.
+ */
+export interface EinkPageAnimationCapabilities {
+  supported: boolean;
+  effectTypes: EinkPageTurnOption[];
+  speeds: EinkPageTurnOption[];
+  defaultEffectType: number;
+  defaultSpeed: number;
 }
 
 export async function copyURIToPath(request: CopyURIRequest): Promise<CopyURIResponse> {
@@ -401,6 +434,73 @@ export function checkEinkRefreshSupported(): Promise<boolean> {
 // supported device are transient and must not disable the feature.
 export function getCachedEinkRefreshSupported(): boolean | null {
   return einkRefreshSupportedSettled;
+}
+
+/**
+ * Arm the panel's one-shot page-turn effect for the update that paints the new
+ * page, with a value from its capabilities. Resolves `success: false` where the
+ * panel has no effect to play.
+ */
+export async function playEinkPageTurn(request: EinkPageTurnRequest): Promise<boolean> {
+  const response = await invoke<EinkPageTurnResponse>('plugin:native-bridge|play_eink_page_turn', {
+    payload: request,
+  });
+  return response.success;
+}
+
+async function getEinkPageAnimationCapabilities(): Promise<EinkPageAnimationCapabilities> {
+  return await invoke<EinkPageAnimationCapabilities>(
+    'plugin:native-bridge|get_eink_page_animation_capabilities',
+  );
+}
+
+const NO_EINK_PAGE_ANIMATION: EinkPageAnimationCapabilities = {
+  supported: false,
+  effectTypes: [],
+  speeds: [],
+  defaultEffectType: 0,
+  defaultSpeed: 0,
+};
+
+// The native probe only sees the panel API; the existing e-ink identity
+// detection is combined here so an Android phone that happens to expose the
+// class never offers the options. Same one-shot memoization as the refresh
+// probe: a rejected bridge call is not cached, and an uninitialised app service
+// is not settled either, so a later read retries instead of latching "hidden".
+let einkPageAnimationCapabilitiesPromise: Promise<EinkPageAnimationCapabilities> | null = null;
+let einkPageAnimationCapabilitiesSettled: EinkPageAnimationCapabilities | null = null;
+
+export function checkEinkPageAnimationCapabilities(): Promise<EinkPageAnimationCapabilities> {
+  if (!einkPageAnimationCapabilitiesPromise) {
+    einkPageAnimationCapabilitiesPromise = getEinkPageAnimationCapabilities().then(
+      (capabilities) => {
+        const appService = getInitializedAppService();
+        if (!appService) {
+          einkPageAnimationCapabilitiesPromise = null;
+          return NO_EINK_PAGE_ANIMATION;
+        }
+        const settled =
+          capabilities.supported && appService.isEink ? capabilities : NO_EINK_PAGE_ANIMATION;
+        einkPageAnimationCapabilitiesSettled = settled;
+        return settled;
+      },
+      (error) => {
+        console.error('eink page animation capability probe inconclusive, will retry:', error);
+        einkPageAnimationCapabilitiesPromise = null;
+        return NO_EINK_PAGE_ANIMATION;
+      },
+    );
+  }
+  return einkPageAnimationCapabilitiesPromise;
+}
+
+export function getCachedEinkPageAnimationCapabilities(): EinkPageAnimationCapabilities | null {
+  return einkPageAnimationCapabilitiesSettled;
+}
+
+// Boolean view for the page-turn path, which only needs the ruled-out check.
+export function getCachedEinkPageAnimationSupported(): boolean | null {
+  return einkPageAnimationCapabilitiesSettled?.supported ?? null;
 }
 
 /** Webview region to snapshot, in CSS pixels of the viewport (origin top-left). */

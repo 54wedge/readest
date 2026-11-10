@@ -545,6 +545,10 @@ export const DEFAULT_VIEW_CONFIG: ViewConfig = {
   isEink: false,
   isColorEink: false,
   einkAutoRefreshInterval: 0,
+  einkPageTurnAnimation: false,
+  // Panel capability values; null follows the panel's own default.
+  einkPageTurnEffect: null,
+  einkPageTurnSpeed: null,
 
   paragraphMode: DEFAULT_PARAGRAPH_MODE_CONFIG,
 
