@@ -181,6 +181,12 @@ jobs:
           pnpm tauri android init
           pnpm tauri icon ../../data/icons/readest-book.png
           git checkout .
+          # Install beside upstream Readest. `tauri android init` regenerates
+          # the project with upstream's applicationId, so override it here.
+          sed -i -E 's/^([[:space:]]*)applicationId = "[^"]*"/\1applicationId = "com.wedge45.readest"/' \
+            src-tauri/gen/android/app/build.gradle.kts
+          grep -q 'applicationId = "com.wedge45.readest"' \
+            src-tauri/gen/android/app/build.gradle.kts
           scripts/fetch-neutts-android.sh
 
           cp "$RUNNER_TEMP/keystore.properties" src-tauri/gen/android/keystore.properties
