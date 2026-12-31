@@ -48,7 +48,7 @@ export interface InstallPackageResponse {
 
 export interface SetSystemUIVisibilityRequest {
   visible: boolean;
-  /** Android: show the navigation buttons, on a device that navigates with them. */
+  /** Android: show the navigation bar, whether it uses buttons or the gesture hint. */
   navigationBarVisible: boolean;
   darkMode: boolean;
   /** Android: the theme the next launch opens in, 'auto' for the system's. */
@@ -99,7 +99,7 @@ export interface GetSafeAreaInsetsResponse {
   statusBarHidden?: boolean;
   /** iPhone Duo: hinge status and folding region (window points). */
   fold?: DuoFoldState;
-  /** Android: the edges its navigation buttons cover while shown; absent with gestures. */
+  /** Android: the edges its navigation bar currently occupies, including a shown gesture hint. */
   navigationBar?: { right: number; bottom: number; left: number };
   error?: string;
 }

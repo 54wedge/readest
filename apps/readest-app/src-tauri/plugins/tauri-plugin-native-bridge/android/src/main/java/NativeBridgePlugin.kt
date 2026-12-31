@@ -505,11 +505,11 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
         gamepadConnected = hasConnectedGamepad()
         inputManager?.registerInputDeviceListener(gamepadInputListener, null)
         activity.application.registerActivityLifecycleCallbacks(lifecycleCallbacks)
-        var buttons = Insets.NONE
+        var navigationInsets = Insets.NONE
         ViewCompat.setOnApplyWindowInsetsListener(activity.findViewById(android.R.id.content)) { view, insets ->
-            val current = navigationButtonInsets()
-            if (current != buttons) {
-                buttons = current
+            val current = navigationBarInsets()
+            if (current != navigationInsets) {
+                navigationInsets = current
                 triggerEvent("navigation-bar-changed", JSObject())
             }
             ViewCompat.onApplyWindowInsets(view, insets)
@@ -942,21 +942,13 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
     }
 
     /**
-     * The edges the system's navigation buttons cover while shown, whether or not
-     * they show now (#9231). None with gesture navigation, whose handle keeps no
-     * tappable area, or on a device without a navigation bar.
+     * The edges the system's navigation bar currently occupies. This includes
+     * the gesture navigation hint when it shows; it is not tappable but still
+     * takes screen space (#9231).
      */
-    private fun navigationButtonInsets(): Insets {
+    private fun navigationBarInsets(): Insets {
         val insets = ViewCompat.getRootWindowInsets(activity.window.decorView) ?: return Insets.NONE
-        val bar = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
-        return when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-                Insets.min(bar, insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.tappableElement()))
-            // Android 10 has gestures but no tappable insets for a hidden bar.
-            Build.VERSION.SDK_INT == Build.VERSION_CODES.Q &&
-                Settings.Secure.getInt(activity.contentResolver, "navigation_mode", 0) == 2 -> Insets.NONE
-            else -> bar
-        }
+        return insets.getInsets(WindowInsetsCompat.Type.navigationBars())
     }
 
     @Command
@@ -971,7 +963,9 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
             return
         }
         val visible = args.visible ?: false
-        val showNavigationBar = args.navigationBarVisible == true && navigationButtonInsets() != Insets.NONE
+        // [fork] own-flavor: navigation bar visibility follows the caller; it does not
+        // depend on whether the device uses buttons or gestures (#9231).
+        val showNavigationBar = args.navigationBarVisible == true
         val isDarkMode = args.darkMode ?: false
         val ret = JSObject()
         try {
@@ -1238,12 +1232,12 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
                     bottomCornerRadius = maxOf(left, right)
                 }
                 ret.put("bottomCornerRadius", bottomCornerRadius / density)
-                val buttons = navigationButtonInsets()
-                if (buttons != Insets.NONE) {
+                val navigation = navigationBarInsets()
+                if (navigation != Insets.NONE) {
                     ret.put("navigationBar", JSObject().apply {
-                        put("right", buttons.right / density)
-                        put("bottom", buttons.bottom / density)
-                        put("left", buttons.left / density)
+                        put("right", navigation.right / density)
+                        put("bottom", navigation.bottom / density)
+                        put("left", navigation.left / density)
                     })
                 }
             } else {

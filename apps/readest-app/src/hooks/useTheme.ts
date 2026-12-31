@@ -12,8 +12,8 @@ import { isStatusBarHiddenBySystem } from '@/utils/insets';
 type UseThemeProps = {
   systemUIVisible?: boolean;
   /**
-   * Whether Android's navigation buttons show, on a device that navigates with
-   * them (#9231). Every page shows them; the reader only with its toolbars.
+   * Whether Android's navigation bar shows, whether it uses buttons or the
+   * gesture hint (#9231). Every page shows it; the reader only with its toolbars.
    */
   navigationBarVisible?: boolean;
   appThemeColor?: keyof Palette;
@@ -135,9 +135,8 @@ export const useTheme = ({
         }
       });
     },
-    // The native side can only show the navigation buttons once it knows them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [appService, isDarkMode, launchTheme, systemUIVisible, !!navigationBarInsets],
+    [appService, isDarkMode, launchTheme, systemUIVisible],
   );
 
   useEffect(() => {

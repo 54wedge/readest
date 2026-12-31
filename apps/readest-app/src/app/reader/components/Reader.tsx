@@ -64,7 +64,6 @@ const Reader: React.FC<{ ids?: string }> = ({ ids }) => {
   const { libraryLoaded } = useLibrary();
   const hoveredBookKey = useReaderStore((s) => s.hoveredBookKey);
   const isRoundedWindow = useThemeStore((s) => s.isRoundedWindow);
-  const hasNavigationButtons = useThemeStore((s) => !!s.navigationBarInsets);
 
   const { onUpdateInsets } = useTheme({
     systemUIVisible: settings.alwaysShowStatusBar,
@@ -163,7 +162,7 @@ const Reader: React.FC<{ ids?: string }> = ({ ids }) => {
       dismissSystemUI();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoveredBookKey, hasNavigationButtons]);
+  }, [hoveredBookKey]);
 
   const isWebPwa = appService?.appPlatform === 'web' && appService.hasSafeAreaInset;
 

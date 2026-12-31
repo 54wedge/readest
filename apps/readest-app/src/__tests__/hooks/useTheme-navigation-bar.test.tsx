@@ -79,14 +79,13 @@ describe('useTheme with Android navigation buttons', () => {
     );
   });
 
-  it('asks for the buttons again when they become known after the page is open', () => {
+  it('does not re-request the system bars when the insets become known', () => {
     useThemeStore.setState({ navigationBarInsets: null });
     renderHook(() => useTheme());
     h.setSystemUIVisibility.mockClear();
     act(() => useThemeStore.setState({ navigationBarInsets: BUTTONS }));
-    expect(h.setSystemUIVisibility).toHaveBeenLastCalledWith(
-      expect.objectContaining({ navigationBarVisible: true }),
-    );
+    expect(h.setSystemUIVisibility).not.toHaveBeenCalled();
+    expect(root.dataset['navigationBar']).toBe('beside');
   });
 
   it('marks nothing with gesture navigation', () => {
